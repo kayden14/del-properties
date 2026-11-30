@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="g4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#451a03" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g4)" />
+  <rect x="220" y="160" width="360" height="200" rx="8" fill="#d97706" opacity="0.4" />
+  <text x="400" y="270" font-family="sans-serif" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="middle">Lagere Commercial Shop Space</text>
+  <text x="400" y="310" font-family="sans-serif" font-size="16" fill="#fde68a" text-anchor="middle">Prime Retail Traffic • Ile-Ife Central Axis</text>
+</svg>

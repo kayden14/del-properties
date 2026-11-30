@@ -1,0 +1,359 @@
+// prisma/schema.prisma
+// DELproperties - Danethicals Limited
+// Hierarchical Geographic Data: Country → State → City → District/Zone
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── AUTHENTICATION & USERS ──────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  phone         String?   @unique
+  password      String
+  firstName     String
+  lastName      String
+  role          String    @default("USER") // USER, OWNER, ADMIN, FIELD_REP
+  avatar        String?
+  isVerified    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  properties    Property[]
+  requests      PropertyRequest[]
+  escrowsAsBuyer   EscrowTransaction[] @relation("BuyerEscrow")
+  escrowsAsSeller  EscrowTransaction[] @relation("SellerEscrow")
+  verifications    Verification[]
+  inspections      Inspection[]
+  constructionQuotes ConstructionQuote[]
+
+  @@map("users")
+}
+
+// ─── GEOGRAPHIC HIERARCHY ─────────────────────────────────────────────
+
+model Country {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  code   String  @unique // NG, GH, etc.
+  states State[]
+
+  @@map("countries")
+}
+
+model State {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  countryId String
+  country   Country  @relation(fields: [countryId], references: [id])
+  cities    City[]
+
+  @@map("states")
+}
+
+model City {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String
+  stateId   String
+  state     State      @relation(fields: [stateId], references: [id])
+  districts District[]
+
+  @@unique([slug, stateId])
+  @@map("cities")
+}
+
+model District {
+  id         String     @id @default(cuid())
+  name       String
+  slug       String
+  cityId     String
+  city       City       @relation(fields: [cityId], references: [id])
+  properties Property[]
+
+  @@unique([slug, cityId])
+  @@map("districts")
+}
+
+// ─── PROPERTY LISTINGS ────────────────────────────────────────────────
+
+model Property {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String
+  category        String   // LAND, RESIDENTIAL, STUDENT_APARTMENT, COMMERCIAL
+  transactionType String   // SALE, RENT, LEASE
+  price           Float
+  currency        String   @default("NGN")
+  status          String   @default("PENDING") // PENDING, ACTIVE, FEATURED, ARCHIVED, SOLD, RENTED
+
+  // Location
+  districtId      String
+  district        District @relation(fields: [districtId], references: [id])
+  address         String?
+  latitude        Float?
+  longitude       Float?
+
+  // Property Details (JSON stored as text for SQLite)
+  bedrooms        Int?
+  bathrooms       Int?
+  plotSize        String?   // e.g., "100x50 sqm"
+  plotUnit        String?   // sqm, hectares, acres, plots
+  titleType       String?   // C of O, Governor's Consent, Deed, Survey Plan
+  surveyStatus    String?   // SURVEYED, UNSURVEYED, IN_PROGRESS
+  campusProximity String?   // For student apartments: WALKING, SHORT_DRIVE, etc.
+  rentalTerms     String?   // YEARLY, BI_ANNUAL, QUARTERLY, MONTHLY
+
+  // Verification
+  isVerified      Boolean  @default(false)
+  verifiedAt      DateTime?
+  verificationMethod String? // DOCUMENT, PHYSICAL, BOTH
+
+  // Media
+  images          PropertyImage[]
+
+  // Publishing
+  publishedAt     DateTime?
+  isFeatured      Boolean  @default(false)
+  viewCount       Int      @default(0)
+  publishSource   String   @default("SELF") // SELF, ASSISTED (WhatsApp/Email)
+  posterType      String   @default("OWNER") // OWNER, AGENT
+  lga             String?  // Local Government Area e.g. "Ife Central", "Osogbo"
+
+  // Owner
+  ownerId         String
+  owner           User     @relation(fields: [ownerId], references: [id])
+
+  // Relations
+  escrowTransactions EscrowTransaction[]
+  verification       Verification?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("properties")
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  url        String
+  thumbnail  String?
+  caption    String?
+  sortOrder  Int      @default(0)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@map("property_images")
+}
+
+// ─── PROPERTY REQUEST BOARD (DEMAND-SIDE) ──────────────────────────────
+
+model PropertyRequest {
+  id              String   @id @default(cuid())
+  // Requester Info
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id])
+  guestName       String?
+  guestPhone      String?
+  guestEmail      String?
+
+  // Requirements
+  transactionType String   // BUY, RENT, LEASE
+  category        String   // LAND, RESIDENTIAL, STUDENT_APARTMENT, COMMERCIAL
+  budgetMin       Float?
+  budgetMax       Float
+  currency        String   @default("NGN")
+  targetZone      String   // Free text: "Ile-Ife, Modakeke area"
+  bedrooms        Int?
+  timeline        String?  // IMMEDIATE, WITHIN_1_MONTH, WITHIN_3_MONTHS, FLEXIBLE
+  additionalNotes String?
+
+  // Admin Management
+  status          String   @default("OPEN") // OPEN, MATCHED, CLOSED, EXPIRED
+  adminNotes      String?
+  matchedAt       DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("property_requests")
+}
+
+// ─── VERIFICATION ENGINE ──────────────────────────────────────────────
+
+model Verification {
+  id             String   @id @default(cuid())
+  propertyId     String   @unique
+  property       Property @relation(fields: [propertyId], references: [id])
+  ownerId        String
+  owner          User     @relation(fields: [ownerId], references: [id])
+
+  method         String   // DOCUMENT, PHYSICAL, BOTH
+  status         String   @default("PENDING") // PENDING, IN_REVIEW, VERIFIED, REJECTED
+
+  // Document Upload (Private)
+  idDocumentUrl       String?
+  ownershipDocUrl     String?
+  documentReviewNotes String?
+
+  // Physical Inspection
+  inspections    Inspection[]
+
+  verifiedAt     DateTime?
+  reviewedBy     String?  // Admin user ID
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("verifications")
+}
+
+model Inspection {
+  id             String   @id @default(cuid())
+  verificationId String
+  verification   Verification @relation(fields: [verificationId], references: [id])
+  inspectorId    String
+  inspector      User     @relation(fields: [inspectorId], references: [id])
+
+  scheduledDate  DateTime
+  completedDate  DateTime?
+  status         String   @default("SCHEDULED") // SCHEDULED, COMPLETED, CANCELLED
+  report         String?
+  photoEvidence  String?  // JSON array of URLs
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("inspections")
+}
+
+// ─── ESCROW GUARD ─────────────────────────────────────────────────────
+
+model EscrowTransaction {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  type           String   // RENTAL, LAND_PURCHASE, CONSTRUCTION
+  status         String   @default("INITIATED") // INITIATED, FUNDED, IN_PROGRESS, RELEASED, DISPUTED, REFUNDED
+
+  // Parties
+  buyerId        String
+  buyer          User     @relation("BuyerEscrow", fields: [buyerId], references: [id])
+  sellerId       String
+  seller         User     @relation("SellerEscrow", fields: [sellerId], references: [id])
+
+  // Property (optional for construction)
+  propertyId     String?
+  property       Property? @relation(fields: [propertyId], references: [id])
+
+  // Financial
+  totalAmount    Float
+  currency       String   @default("NGN")
+  platformFee    Float    @default(0) // 5-10% fee
+  feePercentage  Float    @default(5)
+
+  // Payment Gateway
+  paymentGateway String?  // PAYSTACK, FLUTTERWAVE
+  gatewayRef     String?
+
+  // Milestones
+  milestones     EscrowMilestone[]
+
+  // Dispute
+  disputeReason  String?
+  disputeStatus  String?  // OPEN, UNDER_REVIEW, RESOLVED
+  resolvedAt     DateTime?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("escrow_transactions")
+}
+
+model EscrowMilestone {
+  id              String   @id @default(cuid())
+  escrowId        String
+  escrow          EscrowTransaction @relation(fields: [escrowId], references: [id])
+  title           String   // e.g., "Key Delivery", "Foundation Complete", "Survey Confirmed"
+  description     String?
+  amount          Float
+  sortOrder       Int      @default(0)
+  status          String   @default("PENDING") // PENDING, APPROVED, RELEASED, DISPUTED
+  approvedAt      DateTime?
+  releasedAt      DateTime?
+  approvedBy      String?  // Admin who approved
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("escrow_milestones")
+}
+
+// ─── CONSTRUCTION PORTAL ──────────────────────────────────────────────
+
+model ConstructionProject {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String   // BUNGALOW, DUPLEX, STUDENT_HOSTEL, FENCING, COMMERCIAL
+  images      String   // JSON array of image URLs
+  renders3d   String?  // JSON array of 3D render URLs
+  location    String?
+  status      String   @default("COMPLETED") // IN_PROGRESS, COMPLETED
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("construction_projects")
+}
+
+model ConstructionQuote {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  guestName   String?
+  guestPhone  String?
+  guestEmail  String?
+
+  // Project Details
+  projectType String   // BUNGALOW, DUPLEX, STUDENT_HOSTEL, PERIMETER_FENCING, COMMERCIAL
+  landSize    String   // e.g., "100x50 sqm"
+  location    String
+  budget      Float?
+  timeline    String?
+  description String?
+
+  // Estimate
+  estimatedCost Float?
+  estimateBreakdown String? // JSON breakdown
+
+  // Status
+  status      String   @default("PENDING") // PENDING, QUOTED, ACCEPTED, IN_PROGRESS, COMPLETED
+  adminNotes  String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("construction_quotes")
+}
+
+// ─── SITE SETTINGS ────────────────────────────────────────────────────
+
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+
+  @@map("site_settings")
+}
+
