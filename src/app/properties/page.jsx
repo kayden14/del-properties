@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import PropertyCard from '@/components/PropertyCard';
 import { Filter, SlidersHorizontal, MapPin, Building, Search, ShieldCheck, Briefcase } from 'lucide-react';
-import { OSUN_LGAS, NIGERIAN_STATES } from '@/lib/locations-data';
+import { OSUN_LGAS, NIGERIAN_STATES, getLgasForState } from '@/lib/locations-data';
 import Link from 'next/link';
 
 export const metadata = {
@@ -199,7 +199,7 @@ export default async function PropertiesPage({ searchParams }) {
                   Local Govt Area (LGA)
                 </label>
                 <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 rounded font-bold">
-                  Osun (30)
+                  {getLgasForState(stateSlug || 'osun').length} LGAs
                 </span>
               </div>
               <select
@@ -208,18 +208,11 @@ export default async function PropertiesPage({ searchParams }) {
                 className="w-full text-xs font-medium px-3 py-2 border border-emerald-300 rounded-lg bg-emerald-50/50 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="">All LGAs / Areas</option>
-                <optgroup label="Osun State (30 LGAs)">
-                  {OSUN_LGAS.map((lga) => (
-                    <option key={lga.slug} value={lga.slug}>
-                      {lga.name} ({lga.headquarters})
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Lagos State LGAs">
-                  <option value="eti-osa">Eti-Osa (Lekki / Ikoyi)</option>
-                  <option value="ibeju-lekki">Ibeju-Lekki / Ajah</option>
-                  <option value="ikeja">Ikeja</option>
-                </optgroup>
+                {getLgasForState(stateSlug || 'osun').map((lga) => (
+                  <option key={lga.slug} value={lga.slug}>
+                    {lga.name}{lga.headquarters ? ` (${lga.headquarters})` : ''}
+                  </option>
+                ))}
               </select>
             </div>
 

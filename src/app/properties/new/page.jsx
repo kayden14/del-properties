@@ -15,7 +15,7 @@ import {
   Lock,
 } from 'lucide-react';
 import ImageUploadZone from '@/components/ImageUploadZone';
-import { OSUN_LGAS } from '@/lib/locations-data';
+import { NIGERIAN_STATES, getLgasForState } from '@/lib/locations-data';
 import toast from 'react-hot-toast';
 
 export default function NewPropertyPage() {
@@ -31,6 +31,7 @@ export default function NewPropertyPage() {
   const [category, setCategory] = useState('LAND');
   const [transactionType, setTransactionType] = useState('SALE');
   const [posterType, setPosterType] = useState('OWNER'); // 'OWNER' or 'AGENT'
+  const [selectedState, setSelectedState] = useState('osun');
   const [lga, setLga] = useState('Ife Central');
   const [price, setPrice] = useState('');
   const [cityId, setCityId] = useState('');
@@ -415,7 +416,29 @@ export default function NewPropertyPage() {
               2. Geographic Location (Country → State → City → District)
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                  State *
+                </label>
+                <select
+                  value={selectedState}
+                  onChange={(e) => {
+                    const code = e.target.value;
+                    setSelectedState(code);
+                    const stateLgas = getLgasForState(code);
+                    setLga(stateLgas[0]?.name || '');
+                  }}
+                  className="w-full px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                >
+                  {NIGERIAN_STATES.map((st) => (
+                    <option key={st.code} value={st.code}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                   Local Govt Area (LGA) *
@@ -425,18 +448,11 @@ export default function NewPropertyPage() {
                   onChange={(e) => setLga(e.target.value)}
                   className="w-full px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                 >
-                  <optgroup label="Osun State (30 LGAs)">
-                    {OSUN_LGAS.map((item) => (
-                      <option key={item.slug} value={item.name}>
-                        {item.name} ({item.headquarters})
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Lagos State">
-                    <option value="Eti-Osa">Eti-Osa (Lekki / Ikoyi)</option>
-                    <option value="Ibeju-Lekki">Ibeju-Lekki / Ajah</option>
-                    <option value="Ikeja">Ikeja</option>
-                  </optgroup>
+                  {getLgasForState(selectedState).map((item) => (
+                    <option key={item.slug} value={item.name}>
+                      {item.name}{item.headquarters ? ` (${item.headquarters})` : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
 
