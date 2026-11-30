@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --primary: #059669;
-  --primary-dark: #047857;
+  --primary: #15803d;
+  --primary-dark: #166534;
   --accent: #d97706;
   --background: #f8fafc;
   --foreground: #0f172a;
@@ -13,7 +13,7 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

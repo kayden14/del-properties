@@ -65,43 +65,43 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Top Banner: Low-fee & Escrow Assurance */}
-      <div className="bg-emerald-950 text-emerald-200 text-xs py-1.5 px-4 text-center font-medium border-b border-emerald-800/40">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <span className="hidden sm:inline">
-            🛡️ <strong className="text-white">Direct Owner Proptech:</strong> Landlords Post Free (No Agents) • Renters &amp; Buyers Pay Only 5%–10% Capped Commission via Danethicals Escrow
-          </span>
-          <span className="sm:hidden text-center w-full">
-            🛡️ Direct Owner Properties • Capped 5%–10% Fee (Zero Agents)
-          </span>
-          <div className="hidden md:flex items-center gap-3 text-xs">
+      {/* Top Utility Bar */}
+      <div className="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span className="font-medium text-slate-200">
+              Direct Owner Marketplace — No Agent Markup • Danethicals Escrow Protected
+            </span>
+          </div>
+          <div className="hidden md:flex items-center gap-4 text-xs">
+            <span className="text-slate-400">Anchor Coverage: Ile-Ife, Osogbo & Osun LGAs</span>
+            <span className="text-slate-600">|</span>
             <button
               onClick={() => setShowWhatsAppModal(true)}
-              className="text-emerald-300 hover:text-white flex items-center gap-1 transition"
+              className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-green-400" />
-              <span>Assisted Landlord Desk</span>
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Assisted Listing Desk</span>
             </button>
-            <span className="text-emerald-600">|</span>
-            <span className="text-emerald-300">Anchor: Ile-Ife &amp; Osogbo</span>
           </div>
         </div>
       </div>
 
       {/* Main Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 flex items-center justify-center text-white shadow-md shadow-emerald-700/20 group-hover:scale-105 transition">
-                <Shield className="w-5 h-5" />
+            <Link href="/" className="flex items-center gap-3 group">
+              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 shadow-sm group-hover:border-emerald-600/50 transition">
+                <Shield className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="flex flex-col">
-                <span className="text-lg font-black tracking-tight text-slate-900 leading-tight">
-                  DEL<span className="text-emerald-600">properties</span>
+                <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
+                  DEL<span className="text-emerald-700">properties</span>
                 </span>
-                <span className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">
+                <span className="text-[10px] tracking-wider uppercase text-slate-500 font-medium mt-0.5">
                   Danethicals Limited
                 </span>
               </div>
