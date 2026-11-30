@@ -13,8 +13,21 @@ export async function POST(req) {
       );
     }
 
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanFirstName = firstName.trim();
+    const cleanLastName = lastName.trim();
+    const cleanPhone = phone?.trim() || null;
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: 'Password must be at least 6 characters long' },
+        { status: 400 }
+      );
+    }
+
+    // Check existing email
     const existingUser = await prisma.user.findUnique({
-      where: { email },
+      where: { email: cleanEmail },
     });
 
     if (existingUser) {
@@ -24,16 +37,32 @@ export async function POST(req) {
       );
     }
 
+    // If phone provided, verify uniqueness
+    if (cleanPhone) {
+      const existingPhone = await prisma.user.findFirst({
+        where: { phone: cleanPhone },
+      });
+      if (existingPhone) {
+        return NextResponse.json(
+          { error: 'An account with this phone number already exists' },
+          { status: 409 }
+        );
+      }
+    }
+
     const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Valid roles: USER, OWNER, AGENT
+    const assignedRole = ['OWNER', 'AGENT', 'USER'].includes(role) ? role : 'USER';
 
     const user = await prisma.user.create({
       data: {
-        email,
+        email: cleanEmail,
         password: hashedPassword,
-        firstName,
-        lastName,
-        phone,
-        role: role === 'OWNER' ? 'OWNER' : 'USER',
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        phone: cleanPhone,
+        role: assignedRole,
       },
     });
 
@@ -52,7 +81,7 @@ export async function POST(req) {
   } catch (error) {
     console.error('Registration error:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Registration failed. Please check your details and try again.' },
       { status: 500 }
     );
   }
