@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import PropertyCard from '@/components/PropertyCard';
-import EscrowCalculator from '@/components/EscrowCalculator';
 import SearchHero from '@/components/SearchHero';
 import { OSUN_LGAS } from '@/lib/locations-data';
 import { FALLBACK_PROPERTIES } from '@/lib/fallback-properties';
@@ -359,11 +358,6 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Escrow Fee Calculator */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <EscrowCalculator />
       </section>
 
       {/* Supply & Demand CTA */}
