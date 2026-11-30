@@ -22,17 +22,28 @@ import {
 import { formatPrice, getCategoryLabel, getTransactionLabel, formatDate } from '@/lib/utils';
 import VerificationBadge from '@/components/VerificationBadge';
 import SafeImage from '@/components/SafeImage';
+import { findFallbackPropertyBySlug } from '@/lib/fallback-properties';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
-  const property = await prisma.property.findUnique({
-    where: { slug: params.slug },
-    include: {
-      district: {
-        include: { city: { include: { state: true } } },
+  let property = null;
+  try {
+    property = await prisma.property.findUnique({
+      where: { slug: params.slug },
+      include: {
+        district: {
+          include: { city: { include: { state: true } } },
+        },
+        images: true,
       },
-      images: true,
-    },
-  });
+    });
+  } catch (err) {
+    property = findFallbackPropertyBySlug(params.slug);
+  }
+  if (!property) {
+    property = findFallbackPropertyBySlug(params.slug);
+  }
 
   if (!property) return { title: 'Property Not Found' };
 
@@ -49,31 +60,40 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function PropertyDetailPage({ params }) {
-  const property = await prisma.property.findUnique({
-    where: { slug: params.slug },
-    include: {
-      district: {
-        include: {
-          city: {
-            include: { state: true },
+  let property = null;
+  try {
+    property = await prisma.property.findUnique({
+      where: { slug: params.slug },
+      include: {
+        district: {
+          include: {
+            city: {
+              include: { state: true },
+            },
+          },
+        },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+        },
+        owner: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            phone: true,
+            role: true,
+            isVerified: true,
           },
         },
       },
-      images: {
-        orderBy: { sortOrder: 'asc' },
-      },
-      owner: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          phone: true,
-          role: true,
-          isVerified: true,
-        },
-      },
-    },
-  });
+    });
+  } catch (err) {
+    property = findFallbackPropertyBySlug(params.slug);
+  }
+
+  if (!property) {
+    property = findFallbackPropertyBySlug(params.slug);
+  }
 
   if (!property) {
     notFound();

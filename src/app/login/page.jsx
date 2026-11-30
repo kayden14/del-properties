@@ -32,8 +32,7 @@ function LoginForm() {
         toast.error(res.error || 'Invalid credentials');
       } else {
         toast.success('Signed in successfully');
-        router.push(callbackUrl);
-        router.refresh();
+        window.location.assign(callbackUrl);
       }
     } catch (err) {
       toast.error('Unable to sign in. Please try again.');

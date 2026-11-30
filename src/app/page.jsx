@@ -4,6 +4,9 @@ import PropertyCard from '@/components/PropertyCard';
 import EscrowCalculator from '@/components/EscrowCalculator';
 import SearchHero from '@/components/SearchHero';
 import { OSUN_LGAS } from '@/lib/locations-data';
+import { FALLBACK_PROPERTIES } from '@/lib/fallback-properties';
+
+export const dynamic = 'force-dynamic';
 import {
   ShieldCheck,
   ArrowRight,
@@ -38,10 +41,11 @@ async function getFeaturedProperties() {
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
       take: 6,
     });
-    return properties;
+    if (properties.length > 0) return properties;
+    return FALLBACK_PROPERTIES.slice(0, 6);
   } catch (error) {
     console.warn('Database query failed in getFeaturedProperties:', error.message);
-    return [];
+    return FALLBACK_PROPERTIES.slice(0, 6);
   }
 }
 

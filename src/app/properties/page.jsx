@@ -2,7 +2,10 @@ import prisma from '@/lib/prisma';
 import PropertyCard from '@/components/PropertyCard';
 import { Filter, SlidersHorizontal, MapPin, Building, Search, ShieldCheck, Briefcase } from 'lucide-react';
 import { OSUN_LGAS, NIGERIAN_STATES, getLgasForState } from '@/lib/locations-data';
+import { filterFallbackProperties } from '@/lib/fallback-properties';
 import Link from 'next/link';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Browse Verified Direct Properties in Osun & Lagos',
@@ -67,6 +70,7 @@ export default async function PropertiesPage({ searchParams }) {
 
   let properties = [];
   let cities = [];
+  let dbFailed = false;
 
   try {
     [properties, cities] = await Promise.all([
@@ -93,6 +97,22 @@ export default async function PropertiesPage({ searchParams }) {
     ]);
   } catch (err) {
     console.error('Failed querying properties:', err);
+    dbFailed = true;
+  }
+
+  if (dbFailed || (properties.length === 0 && cities.length === 0)) {
+    properties = filterFallbackProperties({
+      type,
+      category,
+      citySlug,
+      stateSlug,
+      lgaSlug,
+      posterType,
+      verifiedOnly,
+      minPrice,
+      maxPrice,
+      sort,
+    });
   }
 
   return (
