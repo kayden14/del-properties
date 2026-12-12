@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Building2, Info } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
 import { getApprovedListings } from '@/lib/listings';
+import { createClient } from '@/lib/supabase/server';
 import PropertyCard from '@/components/PropertyCard';
 import ListingsFilters from '@/components/ListingsFilters';
 import type { AccountType, ListingCategory, ListingPurpose } from '@/types/database';
@@ -50,6 +51,23 @@ export default async function ListingsPage({ searchParams }: ListingsPageProps) 
     q,
     sort,
   });
+
+  if (lga || category || purpose || nearCampus) {
+    try {
+      const supabase = await createClient();
+      if (supabase) {
+        await supabase.from('search_logs').insert({
+          state,
+          lga: lga || null,
+          category: category || null,
+          purpose: purpose || null,
+          near_campus: nearCampus || null,
+        });
+      }
+    } catch {
+      // non-blocking analytics log
+    }
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { AlertTriangle, BadgeCheck, CheckCircle2, XCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatNaira } from '@/lib/utils';
+import { formatNaira, formatWhatsAppUrl } from '@/lib/utils';
 import type { Listing, ListingReport, Profile, PropertyRequest } from '@/types/database';
 
 export default function AdminDashboardPage() {
@@ -14,6 +14,7 @@ export default function AdminDashboardPage() {
   const [posters, setPosters] = useState<Profile[]>([]);
   const [reports, setReports] = useState<ListingReport[]>([]);
   const [requests, setRequests] = useState<PropertyRequest[]>([]);
+  const [searchLogs, setSearchLogs] = useState<{ lga: string | null; category: string | null }[]>([]);
 
   const loadData = async () => {
     try {
@@ -37,7 +38,7 @@ export default function AdminDashboardPage() {
 
       setIsAdmin(true);
 
-      const [lRes, pRes, rRes, reqRes] = await Promise.all([
+      const [lRes, pRes, rRes, reqRes, sRes] = await Promise.all([
         supabase
           .from('listings')
           .select('*, profiles(id, full_name, account_type, is_verified, phone_verified)')
@@ -48,12 +49,14 @@ export default function AdminDashboardPage() {
           .select('*, listings(id, title, state, lga)')
           .order('created_at', { ascending: false }),
         supabase.from('property_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('search_logs').select('lga, category').order('created_at', { ascending: false }).limit(200),
       ]);
 
       setListings((lRes.data || []) as Listing[]);
       setPosters((pRes.data || []) as Profile[]);
       setReports((rRes.data || []) as ListingReport[]);
       setRequests((reqRes.data || []) as PropertyRequest[]);
+      setSearchLogs((sRes.data || []) as { lga: string | null; category: string | null }[]);
     } catch {
       setIsAdmin(false);
     }
@@ -301,7 +304,7 @@ export default function AdminDashboardPage() {
 
       {/* Demand by LGA Tab */}
       {tab === 'demand' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {Object.entries(demandByLga).map(([zone, count]) => (
               <div key={zone} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -311,17 +314,57 @@ export default function AdminDashboardPage() {
             ))}
           </div>
 
+          {searchLogs.length > 0 && (
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h3 className="text-xs font-bold uppercase text-slate-700">
+                Recent Search Activity ({searchLogs.length} logged)
+              </h3>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {Object.entries(
+                  searchLogs.reduce<Record<string, number>>((acc, s) => {
+                    const k = [s.lga, s.category].filter(Boolean).join(' • ') || 'All';
+                    acc[k] = (acc[k] || 0) + 1;
+                    return acc;
+                  }, {})
+                )
+                  .slice(0, 8)
+                  .map(([label, count]) => (
+                    <span key={label} className="px-2.5 py-1 rounded-full bg-white border border-slate-200">
+                      {label}: <strong>{count}</strong>
+                    </span>
+                  ))}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             {requests.map((req) => (
-              <div key={req.id} className="p-4 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
-                <div className="font-semibold text-slate-900">
-                  {req.requester_name} ({req.phone}) — {req.category} ({req.purpose}) in {req.lga}, {req.state}
+              <div
+                key={req.id}
+                className="p-4 rounded-xl border border-slate-200 bg-white text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <div className="font-semibold text-slate-900">
+                    {req.requester_name} ({req.phone}) — {req.category} ({req.purpose}) in {req.lga}, {req.state}
+                  </div>
+                  <div className="text-slate-600">
+                    Max Budget: {req.max_budget ? formatNaira(req.max_budget) : 'Any'}
+                    {req.near_campus ? ` • Near ${req.near_campus}` : ''}
+                  </div>
+                  {req.notes && <div className="text-slate-500">{req.notes}</div>}
                 </div>
-                <div className="text-slate-600">
-                  Max Budget: {req.max_budget ? formatNaira(req.max_budget) : 'Any'}
-                  {req.near_campus ? ` • Near ${req.near_campus}` : ''}
-                </div>
-                {req.notes && <div className="text-slate-500">{req.notes}</div>}
+
+                <a
+                  href={formatWhatsAppUrl(
+                    req.phone,
+                    `Hello ${req.requester_name}, we have matching ${req.category} options for ${req.purpose} in ${req.lga}, ${req.state}.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-brand-700 text-white font-semibold text-center"
+                >
+                  WhatsApp Match
+                </a>
               </div>
             ))}
           </div>

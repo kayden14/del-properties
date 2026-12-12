@@ -332,3 +332,26 @@ create policy "Users can delete own listing photos"
     bucket_id = 'listing-photos'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- 6. SEARCH ANALYTICS TABLE
+create table if not exists public.search_logs (
+  id uuid primary key default gen_random_uuid(),
+  state text,
+  lga text,
+  category text,
+  purpose text,
+  near_campus text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.search_logs enable row level security;
+
+drop policy if exists "Anyone can log a search" on public.search_logs;
+create policy "Anyone can log a search"
+  on public.search_logs for insert
+  with check (true);
+
+drop policy if exists "Only admins can view search logs" on public.search_logs;
+create policy "Only admins can view search logs"
+  on public.search_logs for select
+  using (public.is_admin_user());

@@ -23,6 +23,7 @@ import {
 import PosterBadge from '@/components/PosterBadge';
 import ListingActions from '@/components/ListingActions';
 import PropertyCard from '@/components/PropertyCard';
+import PhotoGallery from '@/components/PhotoGallery';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,30 +86,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left: Gallery & Details */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Gallery */}
-          <div className="space-y-2">
-            <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
-              <img
-                src={photos[0]}
-                alt={listing.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            {photos.length > 1 && (
-              <div className="grid grid-cols-4 gap-2">
-                {photos.slice(1).map((url, i) => (
-                  <div key={url} className="aspect-video rounded-xl overflow-hidden border border-slate-200">
-                    <img
-                      src={url}
-                      alt={`${listing.title} photo ${i + 2}`}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <PhotoGallery photos={photos} title={listing.title} />
 
           {/* Title & Badges */}
           <div className="space-y-3">
